@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field, asdict
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -74,15 +75,21 @@ _EXAMPLE_RULES = Path(__file__).resolve().parents[2] / "config" / "rules.example
 
 
 def load_rules(path: str | Path | None = None) -> dict[str, Any]:
-    """검수 기준 설정을 읽는다. 지정이 없으면 rules.yaml → 없으면 예시 파일."""
+    """검수 기준 설정을 읽는다.
+
+    우선순위: 지정 경로 → config/rules.yaml → config/rules.example.yaml(개발 환경)
+    → 패키지 내장 기본값(설치·uvx). 설치형에서는 소스 트리의 config/ 가 없으므로
+    패키지에 번들된 default_rules.yaml 로 폴백해 FileNotFoundError 를 막는다.
+    """
     if path is not None:
-        p = Path(path)
-    elif _DEFAULT_RULES.exists():
-        p = _DEFAULT_RULES
-    else:
-        p = _EXAMPLE_RULES
-    with open(p, encoding="utf-8") as fh:
-        return yaml.safe_load(fh) or {}
+        with open(Path(path), encoding="utf-8") as fh:
+            return yaml.safe_load(fh) or {}
+    for p in (_DEFAULT_RULES, _EXAMPLE_RULES):
+        if p.exists():
+            with open(p, encoding="utf-8") as fh:
+                return yaml.safe_load(fh) or {}
+    text = resources.files("labeling_review").joinpath("default_rules.yaml").read_text("utf-8")
+    return yaml.safe_load(text) or {}
 
 
 # ----------------------------------------------------------------------
@@ -110,20 +117,39 @@ class Assignment:
         return [a for a in self.anns if a.cls == cls]
 
 
+def _first_video_key(block: Any) -> str | None:
+    """영상 키를 찾는다. 'video_1' 이 있으면 그걸, 없으면 첫 키를 쓴다.
+    (멀티 비디오·다른 키명 할당에서 'video_1' 하드코딩이 조용히 통과되는 것 방지)"""
+    if not isinstance(block, dict) or not block:
+        return None
+    if "video_1" in block:
+        return "video_1"
+    return next(iter(block))
+
+
 def load_assignment(src: str | Path | dict) -> Assignment:
     """파일 경로 또는 dict 에서 할당을 읽어 정규화한다."""
     if isinstance(src, dict):
         d = src
     else:
-        with open(src, encoding="utf-8-sig") as fh:
-            d = json.load(fh)
+        try:
+            with open(src, encoding="utf-8-sig") as fh:
+                d = json.load(fh)
+        except FileNotFoundError:
+            raise FileNotFoundError(f"할당 파일을 찾을 수 없습니다: {src}")
+        except json.JSONDecodeError as e:
+            raise ValueError(f"올바른 JSON 형식이 아닙니다 ({src}): {e}")
+    if not isinstance(d, dict):
+        raise ValueError("할당 JSON 의 최상위는 객체(object)여야 합니다.")
 
     assignment_id = d.get("id") or d.get("assignmentId")
 
     fps = None
     duration_frames = None
     try:
-        meta = d["task"]["data_unit"]["files"]["video_1"]["meta"]
+        files = d["task"]["data_unit"]["files"]
+        vkey_file = _first_video_key(files)
+        meta = files[vkey_file]["meta"]
         fps = meta.get("fps")
         if fps and meta.get("duration"):
             duration_frames = round(meta["duration"] * fps)
@@ -132,8 +158,11 @@ def load_assignment(src: str | Path | dict) -> Assignment:
 
     # 최종 결과: data.annotations / 구간: data.annotationsData
     data = d.get("data", {})
-    anns_block = data.get("annotations", {}).get("video_1", [])
-    secs_block = data.get("annotationsData", {}).get("video_1", [])
+    ann_root = data.get("annotations", {})
+    sec_root = data.get("annotationsData", {})
+    vkey = _first_video_key(ann_root) or _first_video_key(sec_root)
+    anns_block = ann_root.get(vkey, []) if vkey else []
+    secs_block = sec_root.get(vkey, []) if vkey else []
     sec_by_id = {s["id"]: s.get("section", {}) for s in secs_block}
 
     anns: list[Ann] = []
@@ -241,7 +270,7 @@ def _check_location_detail(a: Ann, rules: dict) -> list[Finding]:
     # 부적절 표현과 분류명은 겹칠 수 있으므로(예: '기타/불명') 하나만 보고한다.
     hit = None
     for banned in rules.get("location_detail_banned", []):
-        if banned in val:
+        if _contains_name(val, banned):
             hit = banned
             break
     if hit is not None:
@@ -303,9 +332,9 @@ def _check_description(a: Ann, rules: dict, person_names: list[str]) -> list[Fin
                            f"{kr} 설명 단독 어절", detail="묘사를 구체적으로 추가",
                            current=text, start=a.start, end=a.end))
 
-    # 관계어 (확정)
+    # 관계어 (확정) — 조사·공백 경계를 요구해 '이모→이모티콘' 류 오탐 방지
     for w in rules.get("relation_words", []):
-        if w in text:
+        if _contains_name(text, w):
             out.append(Finding(TIER_A, "R-DESC-RELATION", a.cls, a.no, a.id,
                                f"{kr} 설명 관계어", detail=f"관계어 '{w}' → 대상 없이 서술",
                                current=text, start=a.start, end=a.end))
