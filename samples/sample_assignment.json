@@ -1,0 +1,69 @@
+{
+  "id": 9999001,
+  "note": "합성 샘플 — 실제 데이터 아님. 이름·이메일·URL 모두 가짜. 규칙 검증용으로 오류를 일부러 심어둠.",
+  "user": {"id": 1, "email": "worker@example.test", "name": "작업자샘플"},
+  "reviewer": {"id": 2, "email": "reviewer@example.test", "name": "검수자샘플"},
+  "task": {
+    "data_unit": {
+      "files": {
+        "video_1": {
+          "url": "https://example.test/fake-video.mp4",
+          "file_name_original": "SAMPLE_0001.mp4",
+          "meta": {"fps": 30.0, "duration": 10.0, "width": 1920, "height": 1080}
+        }
+      }
+    }
+  },
+  "data": {
+    "annotations": {
+      "video_1": [
+        {"id": "sh1", "tool": "segmentation", "classification": {"class": "shots", "location": ["residential"], "shot_type": ["bast"], "time_of_day": ["day"], "location_detail": "거실"}},
+        {"id": "sh2", "tool": "segmentation", "classification": {"class": "shots", "location": ["residential"], "shot_type": [], "time_of_day": ["day"], "location_detail": "주방 "}},
+        {"id": "sh3", "tool": "segmentation", "classification": {"class": "shots", "location": ["street_road"], "shot_type": ["wide"], "time_of_day": ["day"], "location_detail": "장소,구분 C"}},
+        {"id": "sh4", "tool": "segmentation", "classification": {"class": "shots", "location": ["nature"], "shot_type": ["full"], "time_of_day": ["day"], "location_detail": "장소분류 A"}},
+        {"id": "sh5", "tool": "segmentation", "classification": {"class": "shots", "location": ["other_unknown"], "shot_type": ["insert"], "time_of_day": ["time_etc"], "location_detail": "기타/불명"}},
+
+        {"id": "p1", "tool": "segmentation", "classification": {"class": "persons", "name": "김영희", "gender": "woman", "in_pip": "false"}},
+        {"id": "a1", "tool": "segmentation", "classification": {"class": "actions", "name": "김영희", "description": "엄마에게 물을 건넨다", "has_emotion": "false", "in_pip": "false"}},
+        {"id": "f1", "tool": "segmentation", "classification": {"class": "facial_expressions", "name": "김영희", "description": "웃는다", "has_emotion": "true", "gaze_direction": "camera_facing", "in_pip": "false"}},
+
+        {"id": "p2", "tool": "segmentation", "classification": {"class": "persons", "name": "박철수 ", "gender": "man", "in_pip": "false"}},
+        {"id": "a2", "tool": "segmentation", "classification": {"class": "actions", "name": "박철수", "description": "김영희를 바라본다", "has_emotion": "false", "in_pip": "false"}},
+        {"id": "f2", "tool": "segmentation", "classification": {"class": "facial_expressions", "name": "박철수", "description": "놀라려는 듯 미간을 찌푸린다", "has_emotion": "true", "gaze_direction": "", "in_pip": "false"}},
+
+        {"id": "p3", "tool": "segmentation", "classification": {"class": "persons", "name": "이민정(엄마)", "gender": "woman", "in_pip": "false"}},
+        {"id": "a3", "tool": "segmentation", "classification": {"class": "actions", "name": "이민정", "description": "트렘펠린 위에서 남자를 민다", "has_emotion": "true", "in_pip": "false"}},
+
+        {"id": "p4", "tool": "segmentation", "classification": {"class": "persons", "name": "출연진1", "gender": "man", "in_pip": "false"}},
+        {"id": "a4", "tool": "segmentation", "classification": {"class": "actions", "name": "출연진1", "description": "옆 사람에게 손짓한다", "has_emotion": "false", "in_pip": "true"}},
+
+        {"id": "p5", "tool": "segmentation", "classification": {"class": "persons", "name": "최수진", "gender": "", "in_pip": "false"}}
+      ]
+    },
+    "annotationsData": {
+      "video_1": [
+        {"id": "sh1", "tool": "segmentation", "section": {"startFrame": 1, "endFrame": 80}},
+        {"id": "sh2", "tool": "segmentation", "section": {"startFrame": 81, "endFrame": 160}},
+        {"id": "sh3", "tool": "segmentation", "section": {"startFrame": 161, "endFrame": 220}},
+        {"id": "sh4", "tool": "segmentation", "section": {"startFrame": 221, "endFrame": 280}},
+        {"id": "sh5", "tool": "segmentation", "section": {"startFrame": 290, "endFrame": 300}},
+
+        {"id": "p1", "tool": "segmentation", "section": {"startFrame": 1, "endFrame": 80}},
+        {"id": "a1", "tool": "segmentation", "section": {"startFrame": 1, "endFrame": 80}},
+        {"id": "f1", "tool": "segmentation", "section": {"startFrame": 1, "endFrame": 80}},
+
+        {"id": "p2", "tool": "segmentation", "section": {"startFrame": 81, "endFrame": 160}},
+        {"id": "a2", "tool": "segmentation", "section": {"startFrame": 81, "endFrame": 160}},
+        {"id": "f2", "tool": "segmentation", "section": {"startFrame": 81, "endFrame": 160}},
+
+        {"id": "p3", "tool": "segmentation", "section": {"startFrame": 161, "endFrame": 220}},
+        {"id": "a3", "tool": "segmentation", "section": {"startFrame": 161, "endFrame": 220}},
+
+        {"id": "p4", "tool": "segmentation", "section": {"startFrame": 221, "endFrame": 280}},
+        {"id": "a4", "tool": "segmentation", "section": {"startFrame": 221, "endFrame": 280}},
+
+        {"id": "p5", "tool": "segmentation", "section": {"startFrame": 290, "endFrame": 300}}
+      ]
+    }
+  }
+}
