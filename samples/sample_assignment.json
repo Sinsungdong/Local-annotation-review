@@ -17,7 +17,7 @@
   "data": {
     "annotations": {
       "video_1": [
-        {"id": "sh1", "tool": "segmentation", "classification": {"class": "shots", "location": ["residential"], "shot_type": ["bast"], "time_of_day": ["day"], "location_detail": "거실"}},
+        {"id": "sh1", "tool": "segmentation", "classification": {"class": "shots", "location": ["residential"], "shot_type": ["bust"], "time_of_day": ["day"], "location_detail": "거실"}},
         {"id": "sh2", "tool": "segmentation", "classification": {"class": "shots", "location": ["residential"], "shot_type": [], "time_of_day": ["day"], "location_detail": "주방 "}},
         {"id": "sh3", "tool": "segmentation", "classification": {"class": "shots", "location": ["street_road"], "shot_type": ["wide"], "time_of_day": ["day"], "location_detail": "장소,구분 C"}},
         {"id": "sh4", "tool": "segmentation", "classification": {"class": "shots", "location": ["nature"], "shot_type": ["full"], "time_of_day": ["day"], "location_detail": "장소분류 A"}},

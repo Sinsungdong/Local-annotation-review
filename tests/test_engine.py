@@ -73,6 +73,41 @@ def test_reject_comment_lists_all_numbers():
     assert "#2" in txt
 
 
+def _mini(desc: str) -> dict:
+    """표정 1건짜리 최소 할당 — 설명문만 바꿔 관계어 매칭을 테스트."""
+    ann = {"id": "f1", "classification": {
+        "class": "facial_expressions", "name": "인물1", "description": desc,
+        "has_emotion": "true", "gaze_direction": "front", "in_pip": "false"}}
+    sec = {"id": "f1", "section": {"startFrame": 1, "endFrame": 10}}
+    return {"id": 123, "data": {"annotations": {"video_1": [ann]},
+                                "annotationsData": {"video_1": [sec]}}}
+
+
+def test_relation_word_boundary():
+    # '이모티콘' 은 관계어 '이모' 로 오탐되면 안 됨 (단어 경계 회귀 방지)
+    r = review_assignment(_mini("이모티콘 같은 표정"))
+    assert "R-DESC-RELATION" not in _codes(r)
+    # 반면 조사 경계가 맞는 실제 관계어는 확정으로 잡혀야
+    r2 = review_assignment(_mini("이모가 웃는다"))
+    assert "R-DESC-RELATION" in _codes(r2)
+
+
+def test_default_rules_matches_example():
+    # 패키지 내장 기본값과 공개 예시가 어긋나지 않게(드리프트 방지)
+    example = (ROOT / "config" / "rules.example.yaml").read_text(encoding="utf-8")
+    bundled = (ROOT / "src" / "labeling_review" / "default_rules.yaml").read_text(encoding="utf-8")
+    assert example == bundled, "config/rules.example.yaml 과 패키지 내장 default_rules.yaml 이 다름"
+
+
+def test_dynamic_video_key():
+    # 'video_1' 이 아닌 키로 와도 조용히 통과(silent pass)하지 않아야
+    a = _mini("웃으며 손을 든다")
+    a["data"]["annotations"] = {"video_2": a["data"]["annotations"].pop("video_1")}
+    a["data"]["annotationsData"] = {"video_2": a["data"]["annotationsData"].pop("video_1")}
+    r = review_assignment(a)
+    assert r.stats["facial"] == 1  # 어노테이션이 실제로 읽혔는지
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     ok = 0
