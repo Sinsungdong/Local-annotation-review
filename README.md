@@ -24,6 +24,7 @@ src/labeling_review/
   screen_plan.py  화면 검수 캡처 계획
   cli.py          명령줄 도구
   server.py       MCP 서버 (얇은 껍데기)
+  default_rules.yaml   설치형(uvx·pip) 폴백용 내장 기본 기준
 config/
   rules.example.yaml   공개용 예시 기준 (복사해서 rules.yaml 로 쓴다)
 samples/
@@ -46,6 +47,11 @@ pip install -e .
 ```bash
 cp config/rules.example.yaml config/rules.yaml   # rules.yaml 은 커밋되지 않음
 ```
+
+규칙 로드 우선순위: `LABELING_REVIEW_RULES`(또는 CLI 인자) → `config/rules.yaml`
+→ `config/rules.example.yaml`(소스 체크아웃) → **패키지 내장 기본값**(`uvx`·일반
+설치처럼 `config/` 가 없는 환경). 그래서 설치만 해도 바로 동작하고, 자기 기준을
+쓰려면 `rules.yaml` 을 만들거나 환경변수로 가리키면 된다.
 
 ## 명령줄 사용
 
@@ -72,7 +78,7 @@ Claude Desktop 의 `claude_desktop_config.json` 에 추가:
 ```
 
 `uvx` 로 설치 없이 실행하려면 `command` 를 `uvx` 로, `args` 를
-`["--from", "git+https://github.com/Sinsungdong/labeling-review", "labeling-review-mcp"]`
+`["--from", "git+https://github.com/Sinsungdong/Local-annotation-review", "labeling-review-mcp"]`
 로 둔다.
 
 노출되는 도구:
@@ -94,9 +100,9 @@ Claude Desktop 의 `claude_desktop_config.json` 에 추가:
 
 ## 규칙 티어
 
-- **A (확정)** — 화면 없이 바로 반려: 속성 누락, 앞뒤 공백, 장소 상세 콤마·분류명·
-  부적절 표현, 이름 괄호·일반 명칭, 설명 속 관계어·실명, 단독 어절 설명,
-  PIP 행동 라벨, 샷 구간 빈틈·겹침.
+- **A (확정)** — 화면 없이 바로 반려: 속성 누락, 앞뒤 공백, 장소 상세 분류명·
+  부적절 표현(콤마로 여러 장소를 적는 분할화면 표기는 허용), 이름 괄호·일반 명칭,
+  설명 속 관계어·실명, 단독 어절 설명, PIP 행동 라벨, 샷 구간 빈틈·겹침.
 - **B (검토)** — 사람이 한 번 더: 인물 지칭, 의도 추측, 감정 유무 불일치.
 - **C (화면)** — 영상을 봐야만: 시간대·샷타입·장소·응시방향·샷 경계.
 

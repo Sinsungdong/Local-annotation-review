@@ -1,0 +1,34 @@
+# ── 실제 데이터는 커밋하지 않는다 ──────────────────────────────
+# 모든 할당 JSON 차단, 합성 샘플만 예외로 추적
+*.json
+!samples/sample_assignment.json
+
+# 검수 기준(발주처/프로젝트별 상세)은 비공개. 예시만 추적.
+config/rules.yaml
+config/rules.*.yaml
+!config/rules.example.yaml
+
+# 영상·캡처·결과물
+*.mp4
+*.mov
+*.mkv
+*.png
+*.jpg
+*.jpeg
+out/
+결과/
+검수영상/
+
+# ── 파이썬/에디터 산출물 ────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
