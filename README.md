@@ -24,6 +24,7 @@ src/labeling_review/
   comment.py      findings → 반려 코멘트
   screen_plan.py  화면 검수 캡처 계획
   batch.py        데이터셋 단위 집계 리포트 (규칙 분포·커버리지·CSV)
+  evaluate.py     정답지(실제 반려) 대조 → 선검출률·오탐·미탐
   cli.py          명령줄 도구 (단건 검수 + 폴더 배치)
   server.py       MCP 서버 (얇은 껍데기)
   default_rules.yaml   설치형(uvx·pip) 폴백용 내장 기본 기준
@@ -31,8 +32,13 @@ config/
   rules.example.yaml   공개용 예시 기준 (복사해서 rules.yaml 로 쓴다)
 samples/
   sample_assignment.json   합성 샘플(가짜 데이터, 오류 심어둠)
+  ground_truth.example.csv 정답지 포맷 예시
+scripts/
+  plot_rules.py   규칙 분포 막대 차트 (독립 스크립트, matplotlib 선택설치)
 browser/
   helper.js       화면 캡처용 브라우저 스크립트
+assets/
+  rule_distribution.png   README용 집계 차트
 tests/
   test_engine.py
 ```
@@ -77,6 +83,33 @@ labeling-review 할당폴더/ --md report.md --csv rows.csv  # 파일로 저장
 비율과 할당당 평균, 샷 길이 분포(평균·중앙값·min·max), 프레임 커버리지 평균과
 빈틈 의심 할당 수, 할당별 요약 표. `--csv`는 할당별 행을 내보내 스프레드시트·BI로
 바로 올릴 수 있다.
+
+### 정답지 대조 (선검출률·오탐·미탐)
+
+"엔진이 뭘 잡았나"만으로는 성능을 말할 수 없다. **실제로 사람이 반려한 결과**(정답지)
+와 대조해야 선검출률이 나온다. `assignment_id`별 반려 여부만 적은 간단한 CSV/JSON을
+`--truth`로 준다.
+
+```bash
+# 정답지 포맷: samples/ground_truth.example.csv
+#   assignment_id,rejected,reason
+labeling-review 내폴더/ --truth truth.csv --md report.md
+```
+
+할당 단위로 **선검출(일치) · 오탐 후보(규칙만 적발) · 미탐(사람만 반려)** 세 숫자와
+표본 N·선검출률을 리포트에 덧붙인다. 정답지·실데이터는 로컬에만 두고, 집계 숫자만
+기록하면 된다.
+
+### 규칙 분포 차트
+
+차트는 본체와 분리된 독립 스크립트다(설치를 가볍게 유지하려 `matplotlib`은 기본
+의존성에 넣지 않음).
+
+```bash
+pip install -e ".[viz]"                      # 또는: pip install matplotlib
+labeling-review 내폴더/ --rules-csv rules.csv
+python scripts/plot_rules.py rules.csv -o assets/rule_distribution.png
+```
 
 ## MCP 연결 (로컬 stdio)
 
@@ -151,12 +184,30 @@ LLM/사람의 판단이 필요한 건 둘뿐이라 분리했다:
 - **허용 지칭** — `옆 사람` 같은 추상 지칭은 실명 요구 대상이 아니다. `allowed_refs`
   로 예외 처리해 검토(B)에서도 걸리지 않게 했다.
 
-### 임팩트는 정직하게
+### 임팩트 — 정직한 측정
 
 발주처 KPI(재반려율 등)는 공개하지 않는다. 대신 **내가 실제로 검수한 할당을 엔진에
-돌려 교차검증**하는 방식으로 유효성을 점검했다 — 사람이 남긴 반려 사유 중 규칙이
-선검출한 비율을 확인하고, 오탐이 확정(A)으로 새지 않는지를 본다. 배치 리포트
-(`labeling-review 폴더/`)로 데이터셋 단위의 규칙별 적발 분포도 같은 방식으로 뽑는다.
+돌려 교차검증**한다 — 사람이 남긴 반려 결과를 정답지로 두고(`--truth`), 규칙이 그중
+몇 건을 선검출했는지와, 오탐이 확정(A)으로 새지 않는지를 본다.
+
+<!-- 아래 수치는 로컬에서 실제 할당 N건을 돌려 채운다 (실데이터는 커밋하지 않음):
+     labeling-review 내폴더/ --truth truth.csv --rules-csv rules.csv --md report.md -->
+
+| 지표 | 값 |
+|---|---|
+| 표본 규모 N | _측정 후 입력_ |
+| 위반 할당 비율 (Tier A≥1) | _측정 후 입력_ |
+| 빈출 오류 Top 3 | _측정 후 입력_ |
+| 선검출률 (정답지 대조) | _측정 후 입력_ |
+| Tier A 오탐 건수 | _측정 후 입력_ |
+
+> 선검출률은 **할당 단위**로 산출한다 — 해당 할당의 실제 반려 여부와 엔진 확정(A)
+> 1건 이상 검출 여부를 대조해 선검출(TP)·오탐(FP)·미탐(FN)을 센다.
+
+![규칙별 적발 분포](assets/rule_distribution.png)
+
+> 위 차트는 **합성 샘플** 기준 예시다. 로컬에서 `--rules-csv` 로 뽑아
+> `scripts/plot_rules.py` 로 실제 분포 차트로 교체한다.
 
 ## 커밋 전 체크리스트
 
