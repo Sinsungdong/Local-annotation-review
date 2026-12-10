@@ -108,6 +108,20 @@ def test_dynamic_video_key():
     assert r.stats["facial"] == 1  # 어노테이션이 실제로 읽혔는지
 
 
+def test_batch_scan():
+    from labeling_review.batch import scan_folder, to_markdown, to_csv
+    s = scan_folder(ROOT / "samples")
+    assert s["assignments"] == 1
+    assert s["totals"]["A"] >= 1
+    codes = {r["code"] for r in s["rules"]}
+    assert "R-ATTR" in codes                      # 규칙별 집계가 채워졌는지
+    assert s["shot_length"]["n"] >= 1             # 샷 길이 분포 수집
+    md = to_markdown(s)
+    assert "데이터셋 검수 리포트" in md
+    csv_text = to_csv(s)
+    assert csv_text.splitlines()[0].startswith("file,assignment_id")
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     ok = 0

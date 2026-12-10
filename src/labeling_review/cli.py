@@ -1,7 +1,8 @@
 """명령줄 도구 — PC에서 직접 돌릴 때 쓴다.
 
 사용:
-    labeling-review 할당.json
+    labeling-review 할당.json                 # 단건 검수
+    labeling-review 할당폴더/ --md report.md   # 폴더면 데이터셋 배치 리포트
     python -m labeling_review.cli 할당.json [--rules config/rules.yaml] [--json]
 """
 from __future__ import annotations
@@ -9,27 +10,58 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from .engine import review_assignment
 from .comment import make_reject_comment, make_review_notes
 from .screen_plan import build_screen_plan
+from .batch import scan_folder, to_markdown, to_csv
+
+
+def _run_batch(args) -> int:
+    summary = scan_folder(args.path, args.rules)
+    md = to_markdown(summary)
+    if args.md:
+        Path(args.md).write_text(md, encoding="utf-8")
+    if args.csv:
+        Path(args.csv).write_text(to_csv(summary), encoding="utf-8")
+    if args.as_json:
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        return 0
+    # 파일 출력이 없으면 리포트를 화면에, 있으면 짧은 요약만
+    if args.md or args.csv:
+        t = summary["totals"]
+        print(f"할당 {summary['assignments']}건 집계 | 확정(A) {t['A']} 검토(B) {t['B']}")
+        if args.md:
+            print(f"  리포트: {args.md}")
+        if args.csv:
+            print(f"  CSV   : {args.csv}")
+    else:
+        print(md)
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="영상 라벨링 어노테이션 검수")
-    ap.add_argument("json", help="할당 JSON 경로")
+    ap.add_argument("path", help="할당 JSON 경로 (폴더를 주면 배치 리포트)")
     ap.add_argument("--rules", help="검수 기준 YAML 경로", default=None)
     ap.add_argument("--json", dest="as_json", action="store_true",
                     help="결과를 JSON으로 출력")
     ap.add_argument("--plan", action="store_true", help="화면 검수 계획도 출력")
+    ap.add_argument("--md", help="(배치) Markdown 리포트 저장 경로", default=None)
+    ap.add_argument("--csv", help="(배치) 할당별 CSV 저장 경로", default=None)
     args = ap.parse_args(argv)
 
-    result = review_assignment(args.json, args.rules)
+    # 폴더면 데이터셋 배치 모드
+    if Path(args.path).is_dir():
+        return _run_batch(args)
+
+    result = review_assignment(args.path, args.rules)
 
     if args.as_json:
         out = result.to_dict()
         if args.plan:
-            out["screen_plan"] = build_screen_plan(args.json)
+            out["screen_plan"] = build_screen_plan(args.path)
         print(json.dumps(out, ensure_ascii=False, indent=2))
         return 0
 
@@ -41,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     if notes:
         print("\n" + notes)
     if args.plan:
-        plan = build_screen_plan(args.json)
+        plan = build_screen_plan(args.path)
         print(f"\n[화면 검수] 시트 {len(plan['sheets'])}장: "
               + ", ".join(f"{sh['title']}({len(sh['items'])})" for sh in plan["sheets"]))
     return 0
