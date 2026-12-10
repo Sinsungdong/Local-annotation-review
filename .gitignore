@@ -15,6 +15,8 @@ config/rules.*.yaml
 *.png
 *.jpg
 *.jpeg
+# README용 집계 차트(민감정보 없는 익명 집계)만 예외
+!assets/*.png
 out/
 결과/
 검수영상/
