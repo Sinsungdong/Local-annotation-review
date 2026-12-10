@@ -1,0 +1,4 @@
+assignment_id,rejected,reason
+9999001,true,장소 분류명·앞뒤 공백
+9999002,false,
+9999003,true,샷 구간 빈틈

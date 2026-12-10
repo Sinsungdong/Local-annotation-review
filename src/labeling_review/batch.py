@@ -196,3 +196,13 @@ def to_csv(summary: dict[str, Any]) -> str:
     for r in summary["rows"]:
         wr.writerow(r)
     return buf.getvalue()
+
+
+def to_rules_csv(summary: dict[str, Any]) -> str:
+    """규칙별 적발 건수 CSV — 차트 스크립트(plot_rules.py)의 입력."""
+    buf = io.StringIO()
+    wr = csv.DictWriter(buf, fieldnames=["code", "tier", "label", "count"])
+    wr.writeheader()
+    for r in summary["rules"]:
+        wr.writerow(r)
+    return buf.getvalue()

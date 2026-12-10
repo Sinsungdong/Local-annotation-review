@@ -109,7 +109,7 @@ def test_dynamic_video_key():
 
 
 def test_batch_scan():
-    from labeling_review.batch import scan_folder, to_markdown, to_csv
+    from labeling_review.batch import scan_folder, to_markdown, to_csv, to_rules_csv
     s = scan_folder(ROOT / "samples")
     assert s["assignments"] == 1
     assert s["totals"]["A"] >= 1
@@ -120,6 +120,20 @@ def test_batch_scan():
     assert "데이터셋 검수 리포트" in md
     csv_text = to_csv(s)
     assert csv_text.splitlines()[0].startswith("file,assignment_id")
+    assert to_rules_csv(s).splitlines()[0] == "code,tier,label,count"
+
+
+def test_evaluate_against_truth():
+    from labeling_review.evaluate import compare, to_markdown as ev_md
+    ev = compare(ROOT / "samples", ROOT / "samples" / "ground_truth.example.csv")
+    # 샘플 9999001 은 Tier A 가 있고 정답지에서 rejected=true → 선검출(TP)
+    assert ev["n_matched"] == 1
+    assert ev["detected"] == 1
+    assert ev["missed"] == 0
+    assert ev["recall"] == 1.0
+    # 정답지에만 있는 2건은 매칭 제외로 집계
+    assert len(ev["unmatched_truth"]) == 2
+    assert "정답지 대조" in ev_md(ev)
 
 
 if __name__ == "__main__":
